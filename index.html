@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c37">
+  <meta name="description" content="Vánoční detektivní hra pro celou rodinu. Prozkoumej dům, vyslechni rodinu a zjisti, kdo snědl cukroví.">
+  <link rel="icon" href="data:,">
+  <title>Kdo snědl Bláně cukroví?</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101c37;
+      --panel: #1b2b4c;
+      --panel-light: #263a60;
+      --ink: #f7f1e8;
+      --muted: #bcc9df;
+      --gold: #ffd166;
+      --red: #e56778;
+      --line: #40567c;
+      --green: #67c899;
+      font-family: Georgia, "Times New Roman", serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -20%, #263c66 0, transparent 55%),
+        var(--bg);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .snow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .flake {
+      position: absolute;
+      top: -24px;
+      color: #fff;
+      opacity: .48;
+      animation: fall linear infinite;
+    }
+    @keyframes fall { to { transform: translate3d(35px, 110vh, 0) rotate(220deg); } }
+    .shell { position: relative; z-index: 1; width: min(760px, 100%); margin: auto; padding: 14px 16px 70px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .brand { font: 800 15px/1.2 system-ui, sans-serif; letter-spacing: .01em; }
+    .top-actions { display: flex; gap: 8px; }
+    .small-button, .button, .choice, .room-button {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--panel);
+      cursor: pointer;
+      transition: transform .12s, border-color .12s, background .12s;
+    }
+    .small-button { padding: 7px 12px; border-radius: 999px; font: 700 14px system-ui, sans-serif; }
+    .small-button:hover, .choice:hover, .room-button:hover { border-color: var(--gold); }
+    .small-button.danger, .button.danger { background: var(--red); border-color: var(--red); color: #fff; }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .card { padding: clamp(18px, 5vw, 30px); border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 18px 55px #050b193d; }
+    h1, h2, h3 { font-family: system-ui, sans-serif; line-height: 1.15; }
+    h1 { margin: 0 0 12px; font-size: clamp(29px, 7vw, 43px); letter-spacing: -.035em; }
+    h2 { margin: 0 0 9px; font-size: clamp(22px, 5vw, 28px); }
+    h3 { margin: 18px 0 8px; font-size: 18px; }
+    p { margin: 0 0 14px; }
+    .muted { color: var(--muted); font-size: 15px; }
+    .button { display: block; width: 100%; padding: 13px 18px; border: 0; border-radius: 13px; background: var(--gold); color: #17213a; font: 800 16px system-ui, sans-serif; }
+    .button:hover { filter: brightness(1.05); }
+    .button.secondary { color: var(--ink); background: transparent; border: 1px solid var(--line); }
+    .button + .button { margin-top: 9px; }
+    .center { text-align: center; }
+    .hero-art { display: grid; min-height: 185px; place-items: center; margin-bottom: 18px; border-radius: 17px; background: radial-gradient(ellipse, #3e4d72, transparent 70%); font-size: clamp(58px, 16vw, 92px); }
+    .intro-progress { display: flex; justify-content: center; gap: 7px; margin: 0 0 22px; }
+    .intro-progress i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+    .intro-progress i.active { background: var(--gold); }
+    .map { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .room-button { width: 44px; height: 44px; padding: 0; border-radius: 13px; font-size: 21px; }
+    .room-button.current { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+    .scene {
+      position: relative;
+      display: flex;
+      min-height: 330px;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: center;
+      gap: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      padding: 68px 12px 64px;
+      border: 1px solid #ffffff3d;
+      border-radius: 19px;
+      background: linear-gradient(var(--wall) 0 65%, var(--floor) 65%);
+    }
+    .room-name { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; background: #101c37df; font: 800 14px system-ui, sans-serif; }
+    .spot {
+      position: relative;
+      display: flex;
+      width: 112px;
+      min-height: 100px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 3px;
+      border: 0;
+      border-radius: 14px;
+      background: #ffffff16;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .spot:hover { background: #ffffff2a; }
+    .spot-icon { font-size: 42px; line-height: 1.1; }
+    .spot-name { padding: 2px 8px; border-radius: 999px; background: #fff; color: #17213a; font: 700 12px system-ui, sans-serif; }
+    .spot.visited::after { position: absolute; top: 0; right: 6px; content: "✓"; color: #10251c; background: var(--green); width: 21px; height: 21px; border-radius: 50%; font: 800 14px/21px system-ui, sans-serif; }
+    .exits { position: absolute; right: 10px; bottom: 10px; left: 10px; display: flex; justify-content: space-between; }
+    .exit { padding: 7px 11px; border: 0; border-radius: 999px; background: #17213a; color: #fff; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+    .dialogue { min-height: 130px; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); }
+    .dialogue p:last-child { margin-bottom: 0; }
+    .speaker { margin-bottom: 8px; color: var(--gold); font: 800 14px system-ui, sans-serif; }
+    .choices { display: grid; gap: 8px; margin-top: 14px; }
+    .choice { width: 100%; padding: 10px 13px; border-radius: 12px; text-align: left; font: 700 14px system-ui, sans-serif; }
+    .new-clue { display: inline-block; margin-top: 10px; padding: 4px 11px; border-radius: 999px; background: var(--gold); color: #17213a; font: 800 12px system-ui, sans-serif; }
+    .status { position: fixed; right: 12px; bottom: 14px; left: 12px; z-index: 3; width: fit-content; max-width: calc(100vw - 24px); margin: auto; padding: 9px 16px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); opacity: 0; transform: translateY(12px); transition: .25s; pointer-events: none; font: 700 14px system-ui, sans-serif; }
+    .status.show { opacity: 1; transform: none; }
+    dialog { width: min(650px, calc(100% - 24px)); max-height: 78vh; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px #0009; }
+    dialog::backdrop { background: #050b19b8; backdrop-filter: blur(3px); }
+    .modal-content { padding: 22px; }
+    .clue { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .clue:last-child { border-bottom: 0; }
+    .clue strong { font-family: system-ui, sans-serif; }
+    .clue p { margin: 3px 0 0; color: var(--muted); font-size: 15px; }
+    .suspects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 18px 0; }
+    .suspect { min-height: 95px; text-align: center; }
+    .suspect.selected { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+    .suspect span { display: block; margin-bottom: 5px; font-size: 28px; }
+    ol { padding-left: 22px; }
+    li { padding-left: 3px; margin-bottom: 9px; }
+    @media (max-width: 450px) {
+      .shell { padding-inline: 11px; }
+      .brand { max-width: 145px; }
+      .scene { min-height: 355px; gap: 8px; padding-inline: 5px; }
+      .spot { width: 92px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .snow { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="topbar">
+      <span class="brand">Kdo snědl Bláně cukroví?</span>
+      <div class="top-actions">
+        <button class="small-button" id="notebook-button" type="button" aria-label="Otevřít zápisník stop">📓 <span id="clue-count">0</span></button>
+        <button class="small-button danger" id="accuse-button" type="button" disabled>🔎 Obvinit</button>
+      </div>
+    </header>
+    <div id="app" aria-live="polite"></div>
+  </main>
+  <div class="status" id="status" role="status"></div>
+  <dialog id="notebook" aria-labelledby="notebook-title">
+    <div class="modal-content">
+      <h2 id="notebook-title">Zápisník stop</h2>
+      <div id="clue-list"></div>
+      <button class="button secondary" type="button" data-close="notebook">Zavřít</button>
+    </div>
+  </dialog>
+  <dialog id="accusation" aria-labelledby="accusation-title">
+    <div class="modal-content">
+      <h2 id="accusation-title">Koho obviníš?</h2>
+      <p class="muted">Máš jen jeden pokus. Vyber jednoho člena rodiny a potvrď.</p>
+      <div class="suspects" id="suspects"></div>
+      <button class="button danger" id="confirm-accusation" type="button" disabled>Vyber podezřelého</button>
+      <button class="button secondary" type="button" data-close="accusation">Zpět do domu</button>
+    </div>
+  </dialog>
+  <script>
+    "use strict";
+    const people = {
+      jiri: { name: "Jiří Těšínský", icon: "👨🏻‍🦳" },
+      eliska: { name: "Eliška Hybnerová", icon: "👩🏻" },
+      dom: { name: "Dominik Hybner", icon: "👨🏼" },
+      elis: { name: "Elisabeth", icon: "👧🏼" },
+      step: { name: "Štěpán Těšínský", icon: "🧑🏻" },
+      valca: { name: "Valča Zimová", icon: "👩🏼" }
+    };
+    const clues = {
+      c1: ["Prázdné pekáče", "Všechny tři pekáče jsou vydrhnuté dočista. Pachatel po sobě uklidil."],
+      c2: ["Gel na futrech", "Na futrech dveří do sklepa je otisk prstů s gelem na vlasy. Jiří přiznal, že si ve čtvrt na tři přišel do kuchyně pro kávu."],
+      c3: ["Plno ve tři", "Eliška umyla kolem třetí starý pekáč a všechny tři pekáče s cukrovím byly ještě plné."],
+      c4: ["Poločas", "Zápas začal v 15:00 a poločas trval od 15:45 do 16:00."],
+      c5: ["Valča a kuchyň", "Valča tvrdí, že byla v kuchyni jen ve dvě hodiny na čaj a pak seděla v obýváku."],
+      c6: ["Kuřáci spolu", "Jiří s Dominikem strávili celý poločas společně v kuřárně ve sklepě. Dva nedopalky v popelníku to potvrzují."],
+      c7: ["Elišin hovor", "Eliška telefonovala s kamarádkou od 15:46 do 16:08 a hovor nepřerušila."],
+      c8: ["Štěpánův Xbox", "Štěpán hrál online od 15:40 do 16:05 a kolem 16:04 slyšel Jiřího křičet radostí při gólu."],
+      c9: ["Zpráva v 15:52", "Valča poslala Štěpánovi v 15:52 fotku kuchyně. Pekáče na ní byly ještě plné."],
+      c10: ["Princezna s mobilem", "Elisabeth viděla v kuchyni „Anýskovu princezničku“ s dlouhými vlásky a mobilem."],
+      c11: ["Valča ví víc", "Valča popsala, jak Eliška myla pekáč kolem třetí, přestože tvrdí, že v kuchyni naposledy byla ve dvě."]
+    };
+    const rooms = {
+      kitchen: {
+        name: "Kuchyň", icon: "🍳", wall: "#775b4c", floor: "#b28a65",
+        description: "Ráno tu voněla vanilka, teď jsou na lince jen tři prázdné pekáče. V domě se nekouří. Kuřárna je dole ve sklepě.",
+        exits: ["living", "cellar"],
+        spots: [
+          { id: "trays", name: "Pekáče", icon: "🥘", text: "Všechny tři pekáče jsou prázdné a vydrhnuté dočista. Žádné drobky, žádný papír. Někdo po sobě pečlivě uklidil.", clue: "c1" },
+          { id: "door", name: "Dveře do sklepa", icon: "🚪", text: "Na futrech je otisk prstů s gelem na vlasy. Někdo si v kuchyni prohrábl nagelované vlasy a pak se opřel o dveře.", clue: "c2" },
+          { id: "sink", name: "Dřez", icon: "🚰", text: "Dva hrnky od čaje, jeden od kávy a mokrý pekáč na sušáku. Voní to jarem, ne vanilkou." },
+          { id: "fridge", name: "Lednice", icon: "🧊", text: "Na dvířkách visí lístek: „Vanilkové rohlíčky, linecké, vosí hnízda. Nesahat až do Štědrého dne!“" }
+        ]
+      },
+      living: {
+        name: "Obývák", icon: "🛋️", wall: "#476352", floor: "#927657",
+        description: "V televizi běží fotbal a pod stromečkem se hromadí dárky.",
+        exits: ["kitchen", "study", "bedroom"],
+        spots: [
+          { id: "tv", name: "Televize", icon: "📺", text: "Premier League. Zápas začal v 15:00 a poločas trval od 15:45 do 16:00. Teď běží druhý poločas.", clue: "c4" },
+          { id: "jiri", name: "Jiří", person: "jiri", talks: [
+            ["Kde jsi byl?", "„Přece tady, Blanko, u zápasu! Do poločasu jsem se nehnul. V poločase jsem sešel do sklepa na cigaretu. Do kuchyně jsem šel jen ve čtvrt na tři udělat si kávu. Jinak jsem sledoval jen zápas.“"],
+            ["Koho podezíráš?", "„Dominika! Ten chodí celé odpoledne dolů kouřit a pokaždé projde kuchyní. Nebo Elišku, ta ochutnává už od rána. Já se od gólů nehnul.“"]
+          ] },
+          { id: "valca", name: "Valča", person: "valca", talks: [
+            ["Kde jsi byla?", "„Seděla jsem tady v křesle a koukala do telefonu. V kuchyni jsem byla jen jednou, ve dvě hodiny na čaj. Pak už ne.“", "c5"],
+            ["Koho podezíráš?", "„Všimla jsem si, že Dominik chodí kouřit pořád. A Štěpán se z pracovny nehnul. Ale to je jen můj dojem.“"],
+            ["Viděla jsi někoho v kuchyni?", "„Já tam nebyla. Ale když jsem šla kolem, Eliška v kuchyni myla nějaký pekáč, myslím, že kolem třetí.“", "c11"]
+          ] },
+          { id: "jacket", name: "Jiříkova bunda", icon: "🧥", text: "V kapse je zapalovač, účtenka z kavárny a ubrousek s drobky. Jsou to drobky z koláče od sousedky." },
+          { id: "tree", name: "Stromeček", icon: "🎄", text: "Pod stromečkem leží dárky a pár zrnek vanilkového cukru. Elisabeth tudy dnes proběhla už několikrát, takže to nic nedokazuje." }
+        ]
+      },
+      bedroom: {
+        name: "Ložnice", icon: "🛏️", wall: "#705879", floor: "#9b7886",
+        description: "Eliška tu skládá prádlo. Na posteli sedí panenky a z vedlejší místnosti je slyšet pohádka.",
+        exits: ["living", "play"],
+        spots: [
+          { id: "eliska", name: "Eliška", person: "eliska", talks: [
+            ["Co jsi dělala?", "„Kolem třetí jsem šla do kuchyně umýt starý pekáč a všechny tři pekáče byly ještě plné cukroví. A pak mi zavolala Hanka a už jsem se nezastavila…“", "c3"],
+            ["Koho podezíráš?", "„Tátu! Když kouká na zápas, tváří se, že nic neví, ale cestou do sklepa vždycky něco ukradne z kuchyně. A Valča je taková tichá, ta všechno vidí…“"],
+            ["S kým jsi telefonovala?", "„S Hankou, naší sousedkou z dětství. Skoro půl hodiny o ničem a pak o všem.“"],
+            ["Koho jsi viděla v kuchyni?", "„Kolem půl čtvrté tam byl Dominik s malou pro vodu a Štěpán si vzal energeťák a jedno linecké kolečko.“"]
+          ] },
+          { id: "phone", name: "Eliščin mobil", icon: "📱", text: "Hovor s Hankou začal v 15:46 a skončil v 16:08. Hovor nepřerušila.", clue: "c7" },
+          { id: "laundry", name: "Prádlo", icon: "🧺", text: "Složené ručníky, ponožky a jedna Jiříkova košile. Všechno voní aviváží." }
+        ]
+      },
+      study: {
+        name: "Pracovna", icon: "🎮", wall: "#465b83", floor: "#687b9a",
+        description: "Herní koutek s Xboxem, sluchátky a hromadou ponožek na gauči.",
+        exits: ["living"],
+        spots: [
+          { id: "step", name: "Štěpán", person: "step", talks: [
+            ["Co jsi dělal?", "„Hrál jsem online, mami. Od 15:40 do čtyř jsem měl zápas a nemohl jsem odejít. Táta při gólu řval tak, že to slyšel celý dům.“"],
+            ["Koho podezíráš?", "„Elišku. Ségra při vaření pořád něco ochutnává. Nebo Dominika, ten chodí kolem kuchyně dolů kouřit.“"],
+            ["Psal ti někdo?", "„Jo, Valča mi poslala nějakou fotku z kuchyně, ale nevím kdy. Mrkni se na můj telefon.“"]
+          ] },
+          { id: "xbox", name: "Xbox", icon: "🕹️", text: "Historie her ukazuje online zápas od 15:40 do 16:05. Žádná přestávka, ani na vodu.", clue: "c8" },
+          { id: "message", name: "Štěpánův mobil", icon: "📲", text: "Zpráva od Valči v 15:52: fotka kuchyňské linky se třemi plnými pekáči a text „To tu tak voní!! 😍“. Štěpán neodpověděl.", clue: "c9" },
+          { id: "socks", name: "Ponožky", icon: "🧦", text: "Dvanáct osiřelých ponožek. Nic zajímavého." }
+        ]
+      },
+      play: {
+        name: "Herna", icon: "🧸", wall: "#80684d", floor: "#bd9468",
+        description: "Koberec plný robotů a panenek. Z tabletu hraje pohádka o princezně a drakovi.",
+        exits: ["bedroom"],
+        spots: [
+          { id: "elis", name: "Elisabeth", person: "elis", talks: [
+            ["Co jsi dělala?", "„Já jsem Anýsek! Anýsek si hrál s robotem a s Matyldou. Robot měl hlad. Táta mi dal sušenku. Jednu!“"],
+            ["Viděla jsi někoho v kuchyni?", "„Anýsek viděl princezničku v kuchyni. Měla dlouhé vlásky a mobil. Pst, to je tajemství!“", "c10"],
+            ["Chceš cukroví?", "„Anýsek chce cukroví! A pohádku. A robota. A cukroví!“"]
+          ] },
+          { id: "toys", name: "Roboti a panenky", icon: "🤖", text: "Robot Bzzt má na hrudi kousek lineckého a panenka Matylda pusu od marmelády. Tři celé pekáče by tahle parta nesnědla." },
+          { id: "tablet", name: "Tablet", icon: "📱", text: "Běží pohádka. Elisabeth ji viděla už určitě padesátkrát a pořád u ní tleská." }
+        ]
+      },
+      cellar: {
+        name: "Sklep: kuřárna", icon: "🚬", wall: "#505967", floor: "#747d8a",
+        description: "Jediné místo v domě, kde se smí kouřit. Schody vedou nahoru do kuchyně.",
+        exits: ["kitchen"],
+        spots: [
+          { id: "dom", name: "Dominik", person: "dom", talks: [
+            ["Kde jsi byl?", "„Do poločasu jsem si s Elisabeth hrál na roboty. V poločase jsme s Jiřím sešli dolů zakouřit a byli jsme tu spolu až do čtyř. Pak jsem šel zpátky za malou.“", "c6"],
+            ["Koho podezíráš?", "„Štěpána. Ti hráči mají pořád hlad. Nebo Valču, ta všechno vidí a nic neřekne. Já jsem jen kouřil.“"]
+          ] },
+          { id: "ashtray", name: "Popelník", icon: "🪵", text: "V popelníku leží dva nedopalky od dvou různých značek, oba už vyhaslé. Jeden patří Jiřímu, druhý Dominikovi." },
+          { id: "coat", name: "Dominikova bunda", icon: "🧥", text: "V kapse je zmačkaný sáček od sušenek z benzinky a plyšová žirafa. Žádné Blančino cukroví tam není." },
+          { id: "router", name: "Router", icon: "📶", text: "Na zdi vedle routeru visí cedulka: „Kouřit se smí jen tady dole!“" }
+        ]
+      }
+    };
+    const suspects = ["jiri", "eliska", "dom", "step", "valca", "elis"];
+    const state = { room: null, clueIds: new Set(), seen: new Set(), doneTalks: new Set(), selectedSpot: null, selectedSuspect: null, intro: 0, over: false };
+    const app = document.querySelector("#app");
+    const notebook = document.querySelector("#notebook");
+    const accusation = document.querySelector("#accusation");
+    const status = document.querySelector("#status");
+    const introSlides = [
+      ["🏠❄️", "Dům Těšínských", "Je 23. prosince, krátce po čtvrté odpoledne. Blanka Těšínská se vrací z posledního nákupu před Vánoci. Sníh křupe pod botami a z komína stoupá kouř."],
+      ["👨🏻‍🦳 👩🏻 🧑🏻 👨🏼 👧🏼 👩🏼", "Celá rodina je doma", "Doma jsou všichni: manžel Jiří, dcera Eliška s manželem Dominikem a tříletou Elisabeth, syn Štěpán s přítelkyní Valčou. Dům je plný smíchu, hluku a puštěné televize."],
+      ["🥘🥘🥘", "Tři pekáče cukroví", "Ráno Blanka upekla tři velké pekáče: vanilkové rohlíčky, linecké a vosí hnízda. Nechala je vychladnout v kuchyni a odjela nakupovat."],
+      ["🥘❓🥘❓🥘❓", "Z ničeho nic pryč!", "Blanka vejde do kuchyně a odkryje první pekáč. Prázdný. Druhý taky. Třetí také. Ani drobek. V domě je šest lidí a každý tvrdí něco jiného."]
+    ];
+    function showToast(message) {
+      status.textContent = message;
+      status.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => status.classList.remove("show"), 2600);
+    }
+    function awardClue(id) {
+      if (!id || state.clueIds.has(id)) return;
+      state.clueIds.add(id);
+      updateHeader();
+      renderNotebook();
+      showToast("📓 Nová stopa: " + clues[id][0]);
+    }
+    function updateHeader() {
+      document.querySelector("#clue-count").textContent = state.clueIds.size;
+      const button = document.querySelector("#accuse-button");
+      button.disabled = state.over || state.clueIds.size < 4 || !state.room;
+      button.title = state.clueIds.size < 4 ? "Obvinit můžeš od čtyř stop" : "";
+    }
+    function renderNotebook() {
+      const list = document.querySelector("#clue-list");
+      list.innerHTML = state.clueIds.size
+        ? [...state.clueIds].map(id => `<article class="clue"><strong>${clues[id][0]}</strong><p>${clues[id][1]}</p></article>`).join("")
+        : '<p class="muted">Zatím nemáš žádné stopy. Prozkoumej předměty a promluv si s rodinou.</p>';
+    }
+    function renderTitle() {
+      app.innerHTML = `<section class="card center">
+        <div class="hero-art" aria-hidden="true">👩🏻‍🦰 🍪 ❄️</div>
+        <h1>Kdo snědl Bláně vánoční cukroví?</h1>
+        <p class="muted">Vánoční detektivní hra pro celou rodinu</p>
+        <button class="button" id="start" type="button">Začít hrát</button>
+      </section>`;
+      document.querySelector("#start").addEventListener("click", () => { state.intro = 0; renderIntro(); });
+    }
+    function renderIntro() {
+      const [art, title, text] = introSlides[state.intro];
+      const final = state.intro === introSlides.length - 1;
+      app.innerHTML = `<section class="card">
+        <div class="hero-art" aria-hidden="true">${art}</div>
+        <div class="intro-progress" aria-label="Úvod ${state.intro + 1} ze ${introSlides.length}">${introSlides.map((_, i) => `<i class="${i === state.intro ? "active" : ""}"></i>`).join("")}</div>
+        <h1>${title}</h1><p>${text}</p>
+        <div class="top-actions">
+          ${state.intro ? '<button class="button secondary" id="back" type="button">◀ Zpět</button>' : ""}
+          <button class="button" id="next" type="button">${final ? "Začít vyšetřování" : "Dál ▶"}</button>
+        </div>
+        <button class="choice" id="skip" type="button" style="margin-top:12px;text-align:center">Přeskočit úvod</button>
+      </section>`;
+      document.querySelector("#next").addEventListener("click", () => {
+        if (final) enterRoom("kitchen");
+        else { state.intro++; renderIntro(); }
+      });
+      document.querySelector("#back")?.addEventListener("click", () => { state.intro--; renderIntro(); });
+      document.querySelector("#skip").addEventListener("click", () => enterRoom("kitchen"));
+    }
+    function spotIcon(spot) {
+      return spot.person ? people[spot.person].icon : spot.icon;
+    }
+    function enterRoom(id) {
+      if (state.over) return;
+      state.room = id;
+      state.selectedSpot = null;
+      renderRoom();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function renderRoom() {
+      const room = rooms[state.room];
+      updateHeader();
+      app.innerHTML = `<nav class="map" aria-label="Místnosti domu">${Object.entries(rooms).map(([id, r]) =>
+        `<button class="room-button ${id === state.room ? "current" : ""}" type="button" data-room="${id}" aria-label="${r.name}" title="${r.name}">${r.icon}</button>`
+      ).join("")}</nav>
+      <section class="scene" style="--wall:${room.wall};--floor:${room.floor}" aria-label="${room.name}">
+        <span class="room-name">${room.name}</span>
+        ${room.spots.map(spot => `<button class="spot ${state.seen.has(spot.id) ? "visited" : ""}" type="button" data-spot="${spot.id}" aria-label="${spot.name}">
+          <span class="spot-icon" aria-hidden="true">${spotIcon(spot)}</span><span class="spot-name">${spot.name}</span>
+        </button>`).join("")}
+        <div class="exits">${room.exits.map(id => `<button class="exit" type="button" data-room="${id}">🚪 ${rooms[id].name}</button>`).join("")}</div>
+      </section>
+      <section class="dialogue" id="dialogue" aria-live="polite"></section>`;
+      app.querySelectorAll("[data-room]").forEach(button => button.addEventListener("click", () => enterRoom(button.dataset.room)));
+      app.querySelectorAll("[data-spot]").forEach(button => button.addEventListener("click", () => selectSpot(button.dataset.spot)));
+      renderDialogue();
+    }
+    function findSpot(id) {
+      return rooms[state.room].spots.find(spot => spot.id === id);
+    }
+    function selectSpot(id) {
+      state.selectedSpot = findSpot(id);
+      state.seen.add(id);
+      if (!state.selectedSpot.person) awardClue(state.selectedSpot.clue);
+      renderRoom();
+      state.selectedSpot = findSpot(id);
+      renderDialogue();
+    }
+    function renderDialogue(answer = null) {
+      const panel = document.querySelector("#dialogue");
+      if (!panel) return;
+      const spot = state.selectedSpot;
+      if (!spot) {
+        panel.innerHTML = `<h3>${rooms[state.room].name}</h3><p class="muted">${rooms[state.room].description} Klikni na předmět nebo člověka v místnosti.</p>`;
+        return;
+      }
+      const speaker = spot.person ? people[spot.person].name : spot.name;
+      const clueId = answer?.clue;
+      const talks = spot.talks || [];
+      panel.innerHTML = `<div class="speaker">${spotIcon(spot)} ${speaker}</div>
+        <p>${answer ? answer.text : (talks.length ? "Na co se zeptáš?" : spot.text)}</p>
+        ${clueId && state.clueIds.has(clueId) ? `<span class="new-clue">Nová stopa: ${clues[clueId][0]}</span>` : ""}
+        ${talks.length ? `<div class="choices">${talks.map(([question], index) => {
+          const key = spot.id + ":" + index;
+          return `<button class="choice" type="button" data-talk="${index}">${question}${state.doneTalks.has(key) ? " ✓" : ""}</button>`;
+        }).join("")}</div>` : ""}`;
+      panel.querySelectorAll("[data-talk]").forEach(button => button.addEventListener("click", () => {
+        const index = Number(button.dataset.talk);
+        const [question, text, clue] = spot.talks[index];
+        const key = spot.id + ":" + index;
+        state.doneTalks.add(key);
+        state.seen.add(spot.id);
+        const freshClue = clue && !state.clueIds.has(clue);
+        awardClue(clue);
+        renderRoom();
+        state.selectedSpot = findSpot(spot.id);
+        renderDialogue({ question, text, clue: freshClue ? clue : null });
+      }));
+    }
+    function renderAccusation() {
+      state.selectedSuspect = null;
+      document.querySelector("#suspects").innerHTML = suspects.map(id =>
+        `<button class="choice suspect" type="button" data-suspect="${id}"><span aria-hidden="true">${people[id].icon}</span>${people[id].name}</button>`
+      ).join("");
+      const confirm = document.querySelector("#confirm-accusation");
+      confirm.disabled = true;
+      confirm.textContent = "Vyber podezřelého";
+      document.querySelectorAll("[data-suspect]").forEach(button => button.addEventListener("click", () => {
+        state.selectedSuspect = button.dataset.suspect;
+        document.querySelectorAll("[data-suspect]").forEach(other => other.classList.toggle("selected", other === button));
+        confirm.disabled = false;
+        confirm.textContent = "Obvinit: " + people[state.selectedSuspect].name;
+      }));
+    }
+    function resolveAccusation() {
+      const culprit = state.selectedSuspect;
+      state.over = true;
+      accusation.close();
+      updateHeader();
+      const correct = culprit === "valca";
+      const explanations = {
+        jiri: "Jiří byl v poločase s Dominikem dole v kuřárně a v 16:04 už v obýváku jásal u gólu. Cukroví zmizelo až po 15:52.",
+        eliska: "Eliška mezi 15:46 a 16:08 nepřetržitě telefonovala s Hankou. Tři pekáče by přitom nevyklidila.",
+        dom: "Dominik strávil poločas s Jiřím v kuřárně a potom šel za Elisabeth. Jeho alibi drží.",
+        step: "Štěpán hrál od 15:40 do 16:05 online na Xboxu a z pracovny nevyšel.",
+        elis: "Elisabeth snědla jen jednu sušenku od táty. Anýsek je její vymyšlená postava."
+      };
+      app.innerHTML = `<section class="card">
+        <div class="hero-art" aria-hidden="true">${correct ? "👩🏼 🍪✨" : `${people[culprit].icon} ❄️`}</div>
+        <h1>${correct ? "Ano! Je to ona!" : `Ne, není to ${people[culprit].name}.`}</h1>
+        <p>${correct
+          ? "Valča se zahledí do podlahy a po chvíli se přizná. Celý týden držela předvánoční dietu a vůně z pekáčů byla silnější než její vůle. Blanka ji nakonec obejme a upečou spolu novou várku."
+          : explanations[culprit] + " Blanka obvinila nevinného člena rodiny a vyšetřování tím končí."}</p>
+        <h2>Jak se na to dalo přijít</h2>
+        <ol>
+          <li>Eliška viděla plné pekáče kolem třetí, ale Valča poslala Štěpánovi fotku stále plných pekáčů až v 15:52. Cukroví tedy zmizelo potom.</li>
+          <li>Jiří s Dominikem byli v poločase spolu dole v kuřárně. Jiří se vrátil k zápasu, Dominik šel za Elisabeth.</li>
+          <li>Eliška telefonovala od 15:46 do 16:08 a Štěpán hrál na Xboxu až do 16:05.</li>
+          <li>Valča tvrdila, že byla v kuchyni naposledy ve dvě, ale znala podrobnosti o Eliščině návštěvě kolem třetí.</li>
+          <li>Elisabeth prozradila, že „princezna s dlouhými vlásky a mobilem“ byla Valča.</li>
+        </ol>
+        <p class="muted">Nalezených stop: ${state.clueIds.size} z ${Object.keys(clues).length}.</p>
+        <button class="button" id="again" type="button">Hrát znovu</button>
+      </section>`;
+      document.querySelector("#again").addEventListener("click", restart);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function restart() {
+      state.room = null;
+      state.clueIds.clear();
+      state.seen.clear();
+      state.doneTalks.clear();
+      state.selectedSpot = null;
+      state.selectedSuspect = null;
+      state.intro = 0;
+      state.over = false;
+      updateHeader();
+      renderNotebook();
+      renderTitle();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function addSnow() {
+      const holder = document.querySelector("#snow");
+      const symbols = ["❄", "❅", "❆"];
+      for (let i = 0; i < 24; i++) {
+        const flake = document.createElement("span");
+        flake.className = "flake";
+        flake.textContent = symbols[i % symbols.length];
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.fontSize = `${10 + Math.random() * 14}px`;
+        flake.style.animationDuration = `${8 + Math.random() * 10}s`;
+        flake.style.animationDelay = `${-Math.random() * 14}s`;
+        holder.append(flake);
+      }
+    }
+    document.querySelector("#notebook-button").addEventListener("click", () => { renderNotebook(); notebook.showModal(); });
+    document.querySelector("#accuse-button").addEventListener("click", () => {
+      if (state.over || state.clueIds.size < 4) return;
+      renderAccusation();
+      accusation.showModal();
+    });
+    document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector("#" + button.dataset.close).close()));
+    document.querySelector("#confirm-accusation").addEventListener("click", resolveAccusation);
+    addSnow();
+    renderNotebook();
+    renderTitle();
+  </script>
+</body>
+</html>
